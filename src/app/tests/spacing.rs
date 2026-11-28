@@ -474,7 +474,7 @@ fn centered_swap_retiles_the_shown_workspace_and_focuses_the_new_center() {
     let center_frame = rt.backend.frames[&center];
     let left_frame = rt.backend.frames[&left];
     let right_frame = rt.backend.frames[&right];
-    rt.swap_center(2, outputs.clone(), &cancelled).unwrap();
+    rt.swap_center(1, outputs.clone(), &cancelled).unwrap();
     assert_eq!(rt.backend.frames[&left], center_frame);
     assert_eq!(rt.backend.frames[&center], left_frame);
     assert_eq!(rt.backend.frames[&right], right_frame);

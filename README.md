@@ -187,8 +187,8 @@ Spaceman can temporarily stack adjacent tiles and restore the requested split wh
 
 To keep a main window centered on an ultrawide, select **Centered Master** for that
 workspace in **Settings › Workspaces**. The center defaults to 50%. New tiles go left,
-right, then alternate down the sides. The numbered preview shows the first five slots.
-Use `spaceman ctl swap-center 2` to bring the left tile to the center and focus it.
+right, then alternate down the sides. The preview numbers the side slots starting at 1.
+Use `spaceman ctl swap-center 1` to bring the left tile to the center and focus it.
 See [configuration](docs/configuration.md#centered-master) for more options.
 
 Commands and completed gestures wait in arrival order when the worker is busy; repeated resize or

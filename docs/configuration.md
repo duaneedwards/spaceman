@@ -728,20 +728,20 @@ rows. When another row would fall below 240 points or the tallest known window m
 on that side, the overflow shares the bottom row. Focus an overlapping window by
 cycling windows to bring it forward. Existing inner and outer gaps apply.
 
-The order is center, upper left, upper right, next left, next right, and so on.
+The first window goes in the center. The side slots are numbered 1 (upper left),
+2 (upper right), 3 (next left), 4 (next right), and so on.
 A new tile fills the earliest vacancy. If the center tile leaves, the oldest remaining
 tile moves to the center. Use `spaceman ctl swap-center SLOT` or bind `swap-center SLOT`
-in `[shortcuts.bindings]` to swap a visible slot with the center. Slot 1, vacancies,
-and windows behind the front of an overflow stack have no effect.
+in `[shortcuts.bindings]` to swap a visible slot with the center. Vacancies and windows behind the front of an overflow stack have no effect.
 
-For example, set Workspace 1 to a 50% center and bind a shortcut for slot 2.
+For example, set Workspace 1 to a 50% center and bind a shortcut for slot 1.
 
 ```toml
 [centered_master]
 1 = 50
 
 [shortcuts.bindings]
-"ctrl+alt+shift+cmd+2" = "swap-center 2"
+"ctrl+alt+shift+cmd+1" = "swap-center 1"
 ```
 
 Choose **Default** to use the workspace's normal split again. In Centered Master,

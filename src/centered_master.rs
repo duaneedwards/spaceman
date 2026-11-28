@@ -133,7 +133,7 @@ fn columns(canvas: Rect, percent: i32, gap: i32) -> [Rect; 3] {
     ]
 }
 
-/// Geometry for the first five numbered slots, shared with the Settings preview.
+/// Geometry for the center and first four side slots, shared with the Settings preview.
 #[must_use]
 pub fn preview(canvas: Rect, percent: i32) -> [Rect; 5] {
     let [left, center, right] = columns(canvas, percent, 0);
@@ -153,7 +153,7 @@ pub(crate) fn parse_slot(raw: &str) -> Result<u8, String> {
     raw.parse::<u8>()
         .ok()
         .filter(|slot| (1..=10).contains(slot))
-        .ok_or_else(|| format!("expected Centered Master slot 1 through 10, got {raw:?}"))
+        .ok_or_else(|| format!("expected Centered Master side slot 1 through 10, got {raw:?}"))
 }
 
 #[cfg(test)]

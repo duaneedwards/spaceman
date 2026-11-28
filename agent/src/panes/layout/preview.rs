@@ -121,7 +121,7 @@ pub(super) fn card(p: Paint, layout: LayoutMode, spacing: Spacing) -> El {
         .child(displays)
 }
 
-/// Numbered center and satellite positions for a workspace's width setting.
+/// Center and numbered side positions for a workspace's width setting.
 pub(in crate::panes) fn centered(p: Paint, percent: i32) -> El {
     const WIDTH: i32 = 192;
     const HEIGHT: i32 = 56;
@@ -134,7 +134,7 @@ pub(in crate::panes) fn centered(p: Paint, percent: i32) -> El {
     };
     let mut view = el()
         .size(WIDTH as f32, HEIGHT as f32)
-        .label("First five window slots");
+        .label("Center and first four side slots");
     for (index, frame) in spaceman::centered_master::preview(screen, percent)
         .into_iter()
         .enumerate()
@@ -151,9 +151,13 @@ pub(in crate::panes) fn centered(p: Paint, percent: i32) -> El {
                 .justify_center()
                 .center_y()
                 .child(
-                    text((index + 1).to_string())
-                        .font(p.meta())
-                        .color(p.muted()),
+                    text(if index == 0 {
+                        "Main".into()
+                    } else {
+                        index.to_string()
+                    })
+                    .font(p.meta())
+                    .color(p.muted()),
                 ),
         );
     }

@@ -153,7 +153,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         let visible = self.visible_workspaces(&outputs);
         let (shown, focused) = self.focused_visible_workspace(&visible, &outputs)?;
         let workspace = shown.workspace;
-        if slot <= 1
+        if slot == 0
             || self.workspaces.deck(workspace).is_monocle()
             || !self.workspaces.engine(workspace).is_centered()
         {
@@ -167,7 +167,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         {
             engine.remember_insertion_focus(focused);
         }
-        let Some(target) = engine.swap_center(usize::from(slot - 1), &settings, &stacking) else {
+        let Some(target) = engine.swap_center(usize::from(slot), &settings, &stacking) else {
             return Ok(self.status(0, &outputs));
         };
         let mut status = self.relayout_persist(workspace, &outputs, cancelled)?;
