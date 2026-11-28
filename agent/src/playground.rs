@@ -174,6 +174,7 @@ mod tests {
             "Rules/rules-filter-taken",
             "Rules/rules-default",
             "Workspaces/workspaces",
+            "Workspaces/workspaces-centered",
             "Workspaces/workspaces-three-displays",
             "Workspaces/workspaces-long-name",
             "Workspaces/workspaces-custom-modifier",

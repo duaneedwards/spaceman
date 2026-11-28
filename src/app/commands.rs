@@ -35,6 +35,7 @@ impl CommandOrigin {
             | WorkerAction::CycleFocusPrevious
             | WorkerAction::Focus(_)
             | WorkerAction::MoveFocused(_)
+            | WorkerAction::SwapCenter(_)
             | WorkerAction::MoveFocusedFollow(_)
             | WorkerAction::StepWorkspace(_)
             | WorkerAction::MoveFocusedStep { .. }
@@ -143,6 +144,40 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
             WorkspaceFocusOutcome::Failed => {}
         }
     }
+    pub(super) fn swap_center(
+        &mut self,
+        slot: u8,
+        outputs: macos::DisplayOutputs,
+        cancelled: &AtomicBool,
+    ) -> Result<CycleStatus, String> {
+        let visible = self.visible_workspaces(&outputs);
+        let (shown, focused) = self.focused_visible_workspace(&visible, &outputs)?;
+        let workspace = shown.workspace;
+        if slot <= 1
+            || self.workspaces.deck(workspace).is_monocle()
+            || !self.workspaces.engine(workspace).is_centered()
+        {
+            return Ok(self.status(0, &outputs));
+        }
+        let settings = self.layout_settings(shown.output);
+        let stacking = self.backend.onscreen_window_order().unwrap_or_default();
+        let engine = self.workspaces.engine_mut(workspace);
+        if let Some(ref focused) = focused
+            && engine.slot_for_window(focused).is_some()
+        {
+            engine.remember_insertion_focus(focused);
+        }
+        let Some(target) = engine.swap_center(usize::from(slot - 1), &settings, &stacking) else {
+            return Ok(self.status(0, &outputs));
+        };
+        let mut status = self.relayout_persist(workspace, &outputs, cancelled)?;
+        self.focus_tile(focused, &target, &outputs, CommandOrigin::Explicit)?;
+        self.workspaces.remember_focus(workspace, &target);
+        self.persist_workspace_state_if_changed()?;
+        status.layouts = self.status_layouts(&visible, &outputs);
+        Ok(status)
+    }
+
     pub(super) fn reorder_focused(
         &mut self,
         direction: Direction,
@@ -176,7 +211,8 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
             }
             return self.relayout_persist(workspace, &outputs, cancelled);
         }
-        if windows.len() >= 2
+        if !self.workspaces.engine(workspace).is_centered()
+            && windows.len() >= 2
             && perpendicular
             && self
                 .workspaces

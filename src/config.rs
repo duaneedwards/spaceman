@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+mod centered;
 mod choices;
 mod disposition;
 mod labs;
@@ -178,6 +179,7 @@ pub struct Config {
     rules: Vec<WindowRule>,
     workspace_monitors: Vec<(WorkspaceId, DisplaySelector)>,
     workspace_order: Vec<WorkspaceId>,
+    centered_master: Vec<(WorkspaceId, i32)>,
     shortcuts: Shortcuts,
 }
 
@@ -254,6 +256,8 @@ struct RawConfig {
     rules: Vec<RawWindowRule>,
     #[serde(default)]
     workspaces: Vec<RawWorkspace>,
+    #[serde(default)]
+    centered_master: std::collections::BTreeMap<String, i32>,
     #[serde(default)]
     shortcuts: RawShortcuts,
 }
@@ -467,6 +471,7 @@ impl Config {
             rules,
             workspace_monitors,
             workspace_order: raw.settings.workspace_order,
+            centered_master: centered::parse_widths(raw.centered_master)?,
             shortcuts,
         })
     }
@@ -657,6 +662,9 @@ impl Config {
             workspaces.enable(workspace);
         }
         for workspace in WorkspaceId::all() {
+            workspaces
+                .engine_mut(workspace)
+                .set_centered_master(self.centered_width(workspace));
             if !workspaces.is_enabled(workspace) {
                 continue;
             }
@@ -701,6 +709,7 @@ impl Config {
         self.workspace_monitors
             .iter()
             .map(|(workspace, _)| *workspace)
+            .chain(self.centered_master.iter().map(|(workspace, _)| *workspace))
             .chain(self.rules.iter().filter_map(|rule| match rule.action {
                 WindowDisposition::Route(workspace) => Some(workspace),
                 _ => None,

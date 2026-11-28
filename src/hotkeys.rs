@@ -324,6 +324,7 @@ fn worker_action(command: &Command) -> WorkerAction {
         Command::FocusNext => WorkerAction::CycleFocus,
         Command::FocusPrev => WorkerAction::CycleFocusPrevious,
         Command::MoveDirection(direction) => WorkerAction::Reorder(*direction),
+        Command::SwapCenter(slot) => WorkerAction::SwapCenter(*slot),
         Command::Layout => WorkerAction::ToggleLayout,
         Command::Fullscreen => WorkerAction::ToggleFullscreenLayout,
         Command::Float => WorkerAction::ToggleFloat,

@@ -280,3 +280,12 @@ pause, quit, or hotkey loss.
   rule or Toggle Float releases a tile.
 - New windows open on the active workspace of the display under the window's center unless matched by
   an explicit `route` rule or startup placement recall.
+
+
+### Centered Master
+
+Settings › Workspaces selects this projection per workspace. It preserves the normal
+split tree and saves its numbered slot order with workspace state. `ctl swap-center SLOT`
+and its corresponding shortcut swap the visible tile into the center and focus it.
+`src/centered_master.rs` covers geometry, vacancy reuse and overflow.
+`src/app/tests/spacing.rs` exercises the frame writes and focus through the worker.

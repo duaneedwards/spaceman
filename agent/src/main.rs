@@ -89,6 +89,7 @@ pub struct Ui {
     /// Settings › Layout while a slider is held: the preview follows it, the file waits for
     /// the release.
     pub(crate) spacing_draft: Option<spaceman::spacing::Spacing>,
+    pub(crate) center_width_draft: Option<(spaceman::WorkspaceId, i32)>,
     /// Whether the four edge sliders show, once someone opened or closed them.
     pub(crate) per_edge: Option<bool>,
     /// Settings › Shortcuts' recorder.
@@ -126,6 +127,7 @@ impl Ui {
             highlight_lab: None,
             highlight_feature: None,
             error: None,
+            center_width_draft: None,
             spacing_draft: None,
             per_edge: None,
             shortcut_capture: panes::shortcuts::Capture::Idle,

@@ -96,7 +96,11 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
                         workspace: resolved.workspace,
                         axis: self.workspaces.engine(resolved.workspace).root_axis(),
                         fullscreen_layout: self.workspaces.deck(resolved.workspace).is_monocle(),
-                        layout: self.preview_layout(resolved.workspace, HUD_PREVIEW_RECT),
+                        layout: self.preview_layout(
+                            resolved.workspace,
+                            HUD_PREVIEW_RECT,
+                            resolved.output,
+                        ),
                     })
                 })
                 .collect(),

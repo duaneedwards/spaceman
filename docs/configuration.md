@@ -717,3 +717,32 @@ open "/Applications/Spaceman.app"
 
 `spaceman ctl restart` safely restores parked windows and exits, but currently does not relaunch the
 app by itself. The source installer uses it before replacing the bundle, then opens the new bundle.
+
+
+## Centered Master
+
+In **Settings › Workspaces**, select **Centered Master** for a workspace, then use
+**Center width** to set the share from 30% to 70%. The sides divide the remaining width
+evenly and stay reserved when empty. Each side divides its height evenly among its
+rows. When another row would fall below 240 points or the tallest known window minimum
+on that side, the overflow shares the bottom row. Focus an overlapping window by
+cycling windows to bring it forward. Existing inner and outer gaps apply.
+
+The order is center, upper left, upper right, next left, next right, and so on.
+A new tile fills the earliest vacancy. If the center tile leaves, the oldest remaining
+tile moves to the center. Use `spaceman ctl swap-center SLOT` or bind `swap-center SLOT`
+in `[shortcuts.bindings]` to swap a visible slot with the center. Slot 1, vacancies,
+and windows behind the front of an overflow stack have no effect.
+
+For example, set Workspace 1 to a 50% center and bind a shortcut for slot 2.
+
+```toml
+[centered_master]
+1 = 50
+
+[shortcuts.bindings]
+"ctrl+alt+shift+cmd+2" = "swap-center 2"
+```
+
+Choose **Default** to use the workspace's normal split again. In Centered Master,
+resize the center with the width slider. Fullscreen Layout temporarily takes precedence.

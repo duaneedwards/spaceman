@@ -164,6 +164,13 @@ impl Workspaces {
                         .collect()
                 })
                 .collect(),
+            centered_order: trimmed(
+                &self
+                    .engines
+                    .each_ref()
+                    .map(|engine| engine.centered_order().to_vec()),
+                |order| !order.is_empty(),
+            ),
             floating: sorted(
                 self.floating_entries()
                     .map(|(window, workspace)| (window.clone(), workspace)),
@@ -184,6 +191,7 @@ impl Workspaces {
             axes,
             layouts,
             slots,
+            centered_order,
             floating,
             pinned,
             last_focused,
@@ -207,7 +215,11 @@ impl Workspaces {
                     saved.iter().map(|slot| (slot.id, slot.weight)),
                 )
             });
-            self.engine_mut(workspace).restore_layout(layout);
+            let engine = self.engine_mut(workspace);
+            engine.restore_layout(layout);
+            if let Some(order) = centered_order.get(index) {
+                engine.restore_centered_order(order.clone());
+            }
         }
         for (selector, workspace) in active {
             if self.assignment(workspace) == &selector {

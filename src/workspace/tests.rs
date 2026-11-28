@@ -361,12 +361,16 @@ fn nested_layout_round_trips_without_flattening() {
             .create_implicit_split(&second, crate::Direction::Up)
     );
 
-    let expected = workspaces.engine(WorkspaceId::ONE).preview(crate::Rect {
+    let output = crate::Rect {
         x: 0,
         y: 0,
         width: 1200,
         height: 800,
-    });
+    };
+    let settings = crate::Settings::for_output(output);
+    let expected = workspaces
+        .engine(WorkspaceId::ONE)
+        .preview(output, &settings);
     let encoded = serde_json::to_value(workspaces.state()).unwrap();
     assert!(encoded.get("layouts").is_some());
     assert!(encoded.get("axes").is_none());
@@ -374,12 +378,7 @@ fn nested_layout_round_trips_without_flattening() {
     restored.restore(serde_json::from_value(encoded).unwrap());
 
     assert_eq!(
-        restored.engine(WorkspaceId::ONE).preview(crate::Rect {
-            x: 0,
-            y: 0,
-            width: 1200,
-            height: 800,
-        }),
+        restored.engine(WorkspaceId::ONE).preview(output, &settings),
         expected
     );
 }

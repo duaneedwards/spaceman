@@ -120,9 +120,10 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         }
         let output = output_for(&self.workspaces, workspace, &outputs);
         let settings = self.layout_settings(output);
-        if self.workspaces.deck(workspace).is_monocle() {
-            // Fullscreen Layout has no split to resize: the tile keeps its
-            // display-sized frame once the button is released.
+        if self.workspaces.deck(workspace).is_monocle()
+            || self.workspaces.engine(workspace).is_centered()
+        {
+            // These modes keep their projected tile frames when the button is released.
             self.gesture = None;
             if preview {
                 return Ok(self.status(0, &outputs));

@@ -4,7 +4,7 @@
 
 use std::f32::consts::PI;
 
-use rune::{Color, El, Shadow, Spring, col, el, oklch, oklcha, row};
+use rune::{Color, El, Shadow, Spring, col, el, oklch, oklcha, row, text};
 use spaceman::{Rect, config::LayoutMode, spacing::Spacing};
 
 use crate::controls::{self, Paint};
@@ -119,6 +119,45 @@ pub(super) fn card(p: Paint, layout: LayoutMode, spacing: Spacing) -> El {
     controls::surface(p, col().key("preview").py(24.0).px(16.0).items_center())
         .label("Layout preview")
         .child(displays)
+}
+
+/// Numbered center and satellite positions for a workspace's width setting.
+pub(in crate::panes) fn centered(p: Paint, percent: i32) -> El {
+    const WIDTH: i32 = 192;
+    const HEIGHT: i32 = 56;
+    const INSET: f32 = 2.0;
+    let screen = Rect {
+        x: 0,
+        y: 0,
+        width: WIDTH,
+        height: HEIGHT,
+    };
+    let mut view = el()
+        .size(WIDTH as f32, HEIGHT as f32)
+        .label("First five window slots");
+    for (index, frame) in spaceman::centered_master::preview(screen, percent)
+        .into_iter()
+        .enumerate()
+    {
+        view = view.child(
+            el().key(format!("slot-{index}"))
+                .absolute(frame.x as f32 + INSET, frame.y as f32 + INSET)
+                .size(
+                    frame.width as f32 - INSET * 2.0,
+                    frame.height as f32 - INSET * 2.0,
+                )
+                .radius(4.0)
+                .fill(p.k.c.layer_03)
+                .justify_center()
+                .center_y()
+                .child(
+                    text((index + 1).to_string())
+                        .font(p.meta())
+                        .color(p.muted()),
+                ),
+        );
+    }
+    view
 }
 
 /// One display: the bezel, then the glass holding the wallpaper, the menu bar and the windows.

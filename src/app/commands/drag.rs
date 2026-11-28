@@ -164,6 +164,17 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
                 }
                 self.move_window(window, target, outputs, cancelled)
             }
+            DropTarget::DisplayEdge(_) if self.workspaces.engine(source).is_centered() => self
+                .finish_local_drop(
+                    source,
+                    &window,
+                    None,
+                    preview,
+                    source_output,
+                    &source_settings,
+                    &outputs,
+                    cancelled,
+                ),
             DropTarget::DisplayEdge(direction) => {
                 let mut candidate = pre_drag_layout.clone();
                 let changed = self
@@ -176,6 +187,35 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
                     &window,
                     changed.then_some(candidate),
                     preview,
+                    source_output,
+                    &source_settings,
+                    &outputs,
+                    cancelled,
+                )
+            }
+            DropTarget::LocalTile { target, .. }
+                if self.workspaces.engine(source).is_centered() =>
+            {
+                if preview {
+                    let mut engine = self.workspaces.engine(source).clone();
+                    engine.swap_windows(&window, &target);
+                    let failed = self.apply_gesture_preview(
+                        engine.placements(&source_settings),
+                        source,
+                        &source_settings,
+                        &window,
+                        cancelled,
+                    );
+                    return Ok(self.status(failed, &outputs));
+                }
+                self.workspaces
+                    .engine_mut(source)
+                    .swap_windows(&window, &target);
+                self.finish_local_drop(
+                    source,
+                    &window,
+                    None,
+                    false,
                     source_output,
                     &source_settings,
                     &outputs,

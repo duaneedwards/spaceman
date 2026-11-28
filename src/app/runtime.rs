@@ -102,6 +102,11 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
     pub(super) fn replace_config(&mut self, config: Config) {
         if config.spacing() != self.config.spacing() {
             self.exact_spacing_workspaces.extend(WorkspaceId::all());
+        } else {
+            self.exact_spacing_workspaces
+                .extend(WorkspaceId::all().filter(|&workspace| {
+                    config.centered_width(workspace) != self.config.centered_width(workspace)
+                }));
         }
         // An edit that only renames the selector a display is known by (its
         // UUID instead of secondary) keeps that display's workspace in front
@@ -301,6 +306,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
             WorkerAction::CycleFocusPrevious => self.cycle_focus_previous(outputs, cancelled),
             WorkerAction::Focus(direction) => self.focus_relative(direction, outputs, cancelled),
             WorkerAction::Reorder(direction) => self.reorder_focused(direction, outputs, cancelled),
+            WorkerAction::SwapCenter(slot) => self.swap_center(slot, outputs, cancelled),
             WorkerAction::ToggleLayout => self.toggle_layout(outputs, cancelled),
             WorkerAction::Resize(direction) => self.resize_focused(direction, outputs, cancelled),
             WorkerAction::ResizeTo(axis, points) => {
@@ -558,7 +564,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
             let mut placements = self
                 .workspaces
                 .engine(resolved.workspace)
-                .placements(&settings);
+                .visible_placements(&settings);
             self.workspaces
                 .deck(resolved.workspace)
                 .place(&mut placements, settings.single());
@@ -711,8 +717,16 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         Ok(())
     }
 
-    fn preview_layout(&self, workspace: WorkspaceId, output: crate::Rect) -> Vec<crate::Rect> {
-        let mut layout = self.workspaces.engine(workspace).preview(output);
+    fn preview_layout(
+        &self,
+        workspace: WorkspaceId,
+        output: crate::Rect,
+        display: crate::Rect,
+    ) -> Vec<crate::Rect> {
+        let mut layout = self
+            .workspaces
+            .engine(workspace)
+            .preview(output, &self.layout_settings(display));
         if self.workspaces.deck(workspace).is_monocle() {
             layout.fill(output);
         }
@@ -767,11 +781,12 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         &self,
         workspace: WorkspaceId,
         preview: crate::Rect,
+        output: crate::Rect,
     ) -> UiHudLayout {
         if self.workspaces.deck(workspace).is_monocle() {
             UiHudLayout::Fullscreen
         } else {
-            UiHudLayout::Split(self.preview_layout(workspace, preview))
+            UiHudLayout::Split(self.preview_layout(workspace, preview, output))
         }
     }
 }

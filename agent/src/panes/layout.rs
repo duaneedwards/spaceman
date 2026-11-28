@@ -2,8 +2,8 @@
 //! screen edge on its own, and the width (and, with its Lab, the height) a lone window keeps on a
 //! wide display, under a live miniature of the result.
 
-mod preview;
-mod slider;
+pub(super) mod preview;
+pub(super) mod slider;
 
 use rune::{El, Tx, icon, text};
 use rune_kit::SegmentedControl;

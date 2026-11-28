@@ -56,6 +56,8 @@ pub(crate) struct WorkspaceState {
     pub(super) layouts: Vec<crate::layout_tree::LayoutTree>,
     pub(super) slots: Vec<Vec<SavedSlot>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) centered_order: Vec<Vec<Option<crate::SlotId>>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) floating: Vec<(crate::PhysicalWindowId, WorkspaceId)>,
     /// Floating windows pinned by hand (`spaceman ctl pin`) to show on every workspace.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -110,6 +112,22 @@ impl WorkspaceState {
                 layout
                     .validate(&slots)
                     .map_err(|error| format!("workspace {}: {error}", index + 1))?;
+            }
+        }
+        for (index, order) in self.centered_order.iter().enumerate() {
+            let Some(slots) = self.slots.get(index) else {
+                return Err("Centered Master order has no matching workspace".into());
+            };
+            let mut seen = HashSet::new();
+            if order
+                .iter()
+                .flatten()
+                .any(|id| !seen.insert(id) || !slots.iter().any(|slot| slot.id == *id))
+            {
+                return Err(format!(
+                    "workspace {} has an invalid Centered Master order",
+                    index + 1
+                ));
             }
         }
         if self.layouts.len() > self.slots.len() {

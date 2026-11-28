@@ -6,6 +6,8 @@ use crate::{
     reconcile,
 };
 
+mod centered;
+
 /// Each window's known minimum `(width, height)`, learned from size refusals.
 pub(crate) type WindowMinimums = std::collections::HashMap<PhysicalWindowId, (i32, i32)>;
 
@@ -25,6 +27,9 @@ pub struct StaleCycle {
 pub struct Engine {
     model: Model,
     layout: LayoutTree,
+    centered_width: Option<i32>,
+    centered_order: crate::centered_master::Order,
+    centered_minimums: std::collections::HashMap<crate::SlotId, (i32, i32)>,
     // Only the requested layout above is persisted. The fit is shared by
     // placement, navigation and HUD previews until its inputs change.
     fit: Option<DisplayFit>,
@@ -97,9 +102,10 @@ impl Engine {
                 .insertion_focus
                 .filter(|&id| result.model.slot(id).is_some());
         }
-        result.placements = placements_for(self.display_layout(), &result.model, settings);
-        self.evidence.record(observation, &result);
         self.model = result.model.clone();
+        self.sync_centered_order();
+        result.placements = self.placements(settings);
+        self.evidence.record(observation, &result);
         self.prune_focus_order();
         Ok(result)
     }
@@ -116,8 +122,17 @@ impl Engine {
 
     #[must_use]
     pub fn bound_windows(&self) -> Vec<PhysicalWindowId> {
-        self.layout
-            .slots()
+        let slots = if self.is_centered() {
+            self.centered_order
+                .slots
+                .iter()
+                .flatten()
+                .copied()
+                .collect()
+        } else {
+            self.layout.slots()
+        };
+        slots
             .into_iter()
             .filter_map(|id| self.model.slot(id)?.bound_window().cloned())
             .collect()
@@ -125,6 +140,13 @@ impl Engine {
 
     #[must_use]
     pub fn placements(&self, settings: &Settings) -> Vec<Placement> {
+        if let Some(width) = self.centered_width {
+            return self
+                .centered_cells(settings, width, false, &[])
+                .into_iter()
+                .map(|(_, placement)| placement)
+                .collect();
+        }
         placements_for(self.display_layout(), &self.model, settings)
     }
 
@@ -246,6 +268,16 @@ impl Engine {
         let Some(second) = self.slot_for_window(second) else {
             return false;
         };
+        if self.is_centered() {
+            let Some(first) = self.slot_for_window(first) else {
+                return false;
+            };
+            let changed = self.centered_order.swap(first, second);
+            if changed {
+                self.invalidate();
+            }
+            return changed;
+        }
         self.edit_requested(first, |layout, first| layout.swap(first, second))
     }
 
@@ -365,6 +397,11 @@ impl Engine {
     ) -> bool {
         let output = settings.canvas();
         let slots = self.slot_minimums(settings, minimums);
+        if self.is_centered() {
+            let changed = slots != self.centered_minimums;
+            self.centered_minimums = slots;
+            return changed;
+        }
         if slots.is_empty() {
             return self.fit.take().is_some_and(|fit| fit.tree.is_some());
         }
@@ -481,16 +518,42 @@ impl Engine {
         self.display_layout().root_axis()
     }
 
-    /// Each tile's slot, window and frame in `output`, in layout order.
-    pub(crate) fn preview_placements(&self, output: crate::Rect) -> Vec<Placement> {
-        placements_for(
-            self.display_layout(),
-            &self.model,
-            &Settings::for_output(output),
-        )
+    /// Each tile's slot, window and frame in preview coordinates.
+    pub(crate) fn preview_placements(
+        &self,
+        output: crate::Rect,
+        settings: &Settings,
+    ) -> Vec<Placement> {
+        if self.is_centered() {
+            let usable = settings.usable();
+            return self
+                .visible_placements(settings)
+                .into_iter()
+                .map(|mut placement| {
+                    let frame = placement.frame;
+                    let scale_x = |x| (x * output.width) / usable.width.max(1);
+                    let scale_y = |y| (y * output.height) / usable.height.max(1);
+                    placement.frame = crate::Rect {
+                        x: output.x + scale_x(frame.x - usable.x),
+                        y: output.y + scale_y(frame.y - usable.y),
+                        width: scale_x(frame.width).max(1),
+                        height: scale_y(frame.height).max(1),
+                    };
+                    placement
+                })
+                .collect();
+        }
+        self.placements(&Settings::for_output(output))
     }
 
-    pub(crate) fn preview(&self, output: crate::Rect) -> Vec<crate::Rect> {
+    pub(crate) fn preview(&self, output: crate::Rect, settings: &Settings) -> Vec<crate::Rect> {
+        if self.is_centered() {
+            return self
+                .preview_placements(output, settings)
+                .into_iter()
+                .map(|tile| tile.frame)
+                .collect();
+        }
         self.display_layout()
             .placements(output)
             .into_iter()
@@ -606,6 +669,7 @@ impl Engine {
     }
 
     fn invalidate_layout(&mut self) {
+        self.sync_centered_order();
         self.fit = None;
         self.insertion_focus = self
             .insertion_focus

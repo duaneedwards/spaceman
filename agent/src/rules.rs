@@ -277,7 +277,9 @@ impl Doc {
                 Place::Workspace(workspace) => Some(workspace),
                 Place::Float | Place::Pin | Place::Tile | Place::Ignore => None,
             })
-            .chain(WorkspaceId::all().filter(|workspace| self.monitor(*workspace).is_some()))
+            .chain(WorkspaceId::all().filter(|workspace| {
+                self.monitor(*workspace).is_some() || self.centered_width(*workspace).is_some()
+            }))
             .collect();
         extra.sort();
         for workspace in extra {
@@ -286,6 +288,38 @@ impl Doc {
             }
         }
         out
+    }
+
+    pub(crate) fn centered_width(&self, workspace: WorkspaceId) -> Option<i32> {
+        self.doc
+            .get("centered_master")?
+            .as_table_like()?
+            .get(&workspace.to_string())?
+            .as_integer()?
+            .try_into()
+            .ok()
+    }
+
+    pub(crate) fn set_centered_width(&mut self, workspace: WorkspaceId, width: Option<i32>) {
+        let key = workspace.to_string();
+        if let Some(width) = width {
+            let item = self
+                .doc
+                .entry("centered_master")
+                .or_insert_with(|| Item::Table(Table::new()));
+            if let Some(table) = item.as_table_like_mut() {
+                table.insert(&key, value(i64::from(width)));
+            }
+        } else if let Some(table) = self
+            .doc
+            .get_mut("centered_master")
+            .and_then(Item::as_table_like_mut)
+        {
+            table.remove(&key);
+            if table.is_empty() {
+                self.doc.remove("centered_master");
+            }
+        }
     }
 
     fn has_workspace_route(&self, workspace: WorkspaceId) -> bool {

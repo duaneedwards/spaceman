@@ -1,5 +1,6 @@
 //! Workspaces pane: display assignments for numbered and referenced named workspaces.
 
+mod centered;
 mod displays;
 
 pub(crate) use displays::{
@@ -137,9 +138,12 @@ pub fn pane(ui: &Ui, p: Paint) -> El {
                 section
                     .workspaces
                     .iter()
-                    .map(|workspace| {
-                        let target = effective_monitor(&ui.doc, *workspace);
-                        monitor_row(p, &choices, &shortcuts, *workspace, &target)
+                    .flat_map(|&workspace| {
+                        let target = effective_monitor(&ui.doc, workspace);
+                        let mut rows =
+                            vec![monitor_row(p, &choices, &shortcuts, workspace, &target)];
+                        centered::rows(ui, p, workspace, &mut rows);
+                        rows
                     })
                     .collect()
             };

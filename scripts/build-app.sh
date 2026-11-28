@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds target/Spaceman.app and signs it with a Developer ID identity
 # (SPACEMAN_CODESIGN_IDENTITY, or the first one in the keychain).
+# SPACEMAN_LOCAL_ADHOC=1 builds a separate local trial app with ad hoc signing.
 # SPACEMAN_RELEASE_UNSIGNED=1 skips signing: the Release workflow's build job
 # makes the bundle that way and its sign job signs it (.github/release/).
 # With it, SPACEMAN_RELEASE_CHANNEL (stable or dev) and SPACEMAN_RELEASE_VERSION
@@ -14,6 +15,14 @@ icon_output="$root/target/AppIcon.assets"
 icon_info="$root/target/AppIcon-info.plist"
 identity=${SPACEMAN_CODESIGN_IDENTITY:-}
 unsigned=${SPACEMAN_RELEASE_UNSIGNED:-}
+adhoc=${SPACEMAN_LOCAL_ADHOC:-}
+if [ -n "$adhoc" ]; then
+  if [ "$adhoc" != 1 ] || [ -n "$unsigned" ]; then
+    echo "Set SPACEMAN_LOCAL_ADHOC=1 on its own to build the trial app." >&2
+    exit 2
+  fi
+  bundle="$root/target/Spaceman Centered Master.app"
+fi
 deployment_target=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw "$root/app/Info.plist")
 sdk_version=$(/usr/bin/xcrun --sdk macosx --show-sdk-version)
 cargo_bin=${CARGO:-}
@@ -36,7 +45,7 @@ case "$unsigned" in
     exit 1
     ;;
 esac
-if [ -z "$unsigned" ]; then
+if [ -z "$unsigned" ] && [ -z "$adhoc" ]; then
   if [ -z "$identity" ]; then
     identity=$(security find-identity -v -p codesigning \
       | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' \
@@ -120,6 +129,20 @@ xcrun actool "$root/app/AppIcon.icon" \
 cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
 plutil -lint "$bundle/Contents/Info.plist" >/dev/null
 if [ -n "$unsigned" ]; then
+  printf '%s\n' "$bundle"
+  exit 0
+fi
+if [ -n "$adhoc" ]; then
+  plist="$bundle/Contents/Info.plist"
+  /usr/bin/plutil -replace CFBundleIdentifier -string local.spaceman.centered-master "$plist"
+  /usr/bin/plutil -replace CFBundleName -string 'Spaceman Centered Master' "$plist"
+  /usr/bin/plutil -replace CFBundleDisplayName -string 'Spaceman Centered Master' "$plist"
+  /usr/bin/plutil -remove CFBundleURLTypes "$plist"
+  for executable in spaceman spaceman-agent; do
+    /usr/bin/codesign --force --sign - "$bundle/Contents/MacOS/$executable"
+  done
+  /usr/bin/codesign --force --sign - "$bundle"
+  /usr/bin/codesign --verify --deep --strict "$bundle"
   printf '%s\n' "$bundle"
   exit 0
 fi

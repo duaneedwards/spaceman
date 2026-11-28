@@ -1,5 +1,6 @@
 #[cfg(target_os = "macos")]
 pub mod app;
+pub mod centered_master;
 pub mod config;
 #[cfg(target_os = "macos")]
 pub mod control;

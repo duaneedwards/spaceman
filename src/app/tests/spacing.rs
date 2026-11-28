@@ -455,3 +455,31 @@ fn layout_toggles_during_a_held_drag_keep_a_small_gap_change_owed() {
         );
     }
 }
+
+#[test]
+fn centered_swap_retiles_the_shown_workspace_and_focuses_the_new_center() {
+    let (center, left, right) = (window(10), window(11), window(12));
+    let mut backend = FakeBackend::default();
+    for window in [&center, &left, &right] {
+        backend.frames.insert(window.clone(), frame(0));
+    }
+    let config = Config::parse("version = 1\n[centered_master]\n1 = 50\n").unwrap();
+    let mut rt = runtime_with_config(backend, config);
+    for window in [&center, &left, &right] {
+        bind(&mut rt, WorkspaceId::ONE, window);
+    }
+    let cancelled = AtomicBool::new(false);
+    let outputs = outputs();
+    rt.layout_workspace(WorkspaceId::ONE, outputs.main().frame, &cancelled);
+    let center_frame = rt.backend.frames[&center];
+    let left_frame = rt.backend.frames[&left];
+    let right_frame = rt.backend.frames[&right];
+    rt.swap_center(2, outputs.clone(), &cancelled).unwrap();
+    assert_eq!(rt.backend.frames[&left], center_frame);
+    assert_eq!(rt.backend.frames[&center], left_frame);
+    assert_eq!(rt.backend.frames[&right], right_frame);
+    assert_eq!(rt.current_focus(), Some(left.clone()));
+    let state = rt.workspaces.state();
+    rt.swap_center(4, outputs, &cancelled).unwrap();
+    assert_eq!(rt.workspaces.state(), state);
+}

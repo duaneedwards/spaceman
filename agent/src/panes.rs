@@ -225,6 +225,10 @@ pub(crate) const SCENES: &[Scene] = &[
         });
     }),
     ("workspaces", |ui| reset_fixture(ui, Pane::Workspaces)),
+    ("workspaces-centered", |ui| {
+        reset_fixture(ui, Pane::Workspaces);
+        ui.edit(|doc| doc.set_centered_width(spaceman::WorkspaceId::ONE, Some(50)));
+    }),
     // A third monitor: workspace 9 assigned to it, its segment in every row's picker.
     ("workspaces-three-displays", |ui| {
         reset_fixture(ui, Pane::Workspaces);

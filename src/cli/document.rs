@@ -27,6 +27,8 @@ pub(crate) struct ConfigDoc {
     pub rules: Vec<RuleDoc>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub workspaces: Vec<WorkspaceDoc>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub centered_master: BTreeMap<String, i32>,
     /// `[shortcuts]`, carried through untouched: no CLI command edits it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shortcuts: Option<ShortcutsDoc>,
@@ -156,6 +158,7 @@ impl Default for ConfigDoc {
             labs: None,
             rules: Vec::new(),
             workspaces: Vec::new(),
+            centered_master: BTreeMap::new(),
             shortcuts: None,
         }
     }
@@ -437,6 +440,8 @@ struct EffectiveConfigToml<'a> {
     rules: &'a [RuleDoc],
     #[serde(skip_serializing_if = "<[WorkspaceDoc]>::is_empty")]
     workspaces: &'a [WorkspaceDoc],
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    centered_master: &'a BTreeMap<String, i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     shortcuts: Option<&'a ShortcutsDoc>,
 }
@@ -508,6 +513,7 @@ impl ConfigDoc {
             labs: self.labs,
             rules: &self.rules,
             workspaces: &self.workspaces,
+            centered_master: &self.centered_master,
             shortcuts: self.shortcuts.as_ref(),
         };
         let rendered = toml::to_string_pretty(&view)

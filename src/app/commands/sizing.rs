@@ -157,6 +157,9 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
     ) -> Result<Option<(WorkspaceId, CycleStatus)>, String> {
         let (window, workspace) = self.focused_active_workspace(outputs, cancelled, false)?;
         self.workspaces.deck(workspace).require_split(verb)?;
+        if self.workspaces.engine(workspace).is_centered() {
+            return Err("Adjust Center width in Settings → Workspaces".into());
+        }
         let settings = self.layout_settings(output_for(&self.workspaces, workspace, outputs));
         let engine = self.workspaces.engine_mut(workspace);
         let mut restored = false;

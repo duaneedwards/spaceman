@@ -185,6 +185,12 @@ and top-to-bottom first on portrait monitors. Set `settings.layout = "columns"` 
 neighboring tiles can expand as soon as the app confirms the close. When apps refuse to fit side by side,
 Spaceman can temporarily stack adjacent tiles and restore the requested split when space allows.
 
+To keep a main window centered on an ultrawide, select **Centered Master** for that
+workspace in **Settings › Workspaces**. The center defaults to 50%. New tiles go left,
+right, then alternate down the sides. The numbered preview shows the first five slots.
+Use `spaceman ctl swap-center 2` to bring the left tile to the center and focus it.
+See [configuration](docs/configuration.md#centered-master) for more options.
+
 Commands and completed gestures wait in arrival order when the worker is busy; repeated resize or
 focus commands are not collapsed into one. Workspace switches keep the outgoing windows visible if
 incoming parked windows cannot finish restoring. Parking targets are checked against every attached

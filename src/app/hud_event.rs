@@ -88,7 +88,11 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
                 let portrait = display.is_some_and(|display| shows_portrait(display, physical));
                 status_item::WorkspaceLayout {
                     workspace: resolved.workspace.to_string(),
-                    mode: self.workspace_preview(resolved.workspace, hud_preview_rect(portrait)),
+                    mode: self.workspace_preview(
+                        resolved.workspace,
+                        hud_preview_rect(portrait),
+                        resolved.output,
+                    ),
                     portrait,
                     display: display
                         .filter(|_| physical)
@@ -131,7 +135,9 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
                     workspaces: self
                         .listed_workspaces(&display.id, current, outputs)
                         .into_iter()
-                        .map(|workspace| self.hud_workspace(workspace, hud_preview_rect(portrait)))
+                        .map(|workspace| {
+                            self.hud_workspace(workspace, hud_preview_rect(portrait), display.frame)
+                        })
                         .collect(),
                     order: self.config.ordered_workspaces().collect(),
                     portrait,
@@ -146,11 +152,16 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
     }
 
     /// `workspace` for the HUD, its tiles in `preview` space.
-    fn hud_workspace(&self, workspace: WorkspaceId, preview: crate::Rect) -> UiHudWorkspace {
+    fn hud_workspace(
+        &self,
+        workspace: WorkspaceId,
+        preview: crate::Rect,
+        output: crate::Rect,
+    ) -> UiHudWorkspace {
         let fullscreen = self.workspaces.deck(workspace).is_monocle();
         let engine = self.workspaces.engine(workspace);
         let mut tiles: Vec<UiHudTile> = engine
-            .preview_placements(preview)
+            .preview_placements(preview, &self.layout_settings(output))
             .into_iter()
             .take(HUD_MAX_TILES)
             .map(|placement| UiHudTile {

@@ -26,15 +26,21 @@ fn current(ui: &Ui) -> Spacing {
 }
 
 /// The value at `x` points along a slider `width` wide.
-pub(super) fn value_at(x: f32, width: f32, max: i32) -> i32 {
+pub(in crate::panes) fn value_at(x: f32, width: f32, max: i32) -> i32 {
     let travel = (width - THUMB).max(1.0);
     let fraction = ((x - THUMB / 2.0) / travel).clamp(0.0, 1.0);
     (fraction * max as f32).round() as i32
 }
 
-pub(super) fn slider(p: Paint, key: &str, label: &str, value: i32, channel: Channel) -> El {
+pub(in crate::panes) fn bar(
+    p: Paint,
+    key: &str,
+    label: &str,
+    fraction: f32,
+    on_drag: impl Fn(&mut Ui, &mut Drag, &mut Tx) + 'static,
+    on_step: impl Fn(&mut Ui, i32, &mut Tx) + 'static,
+) -> El {
     let c = &p.k.c;
-    let fraction = (value as f32 / channel.max.max(1) as f32).clamp(0.0, 1.0);
     let thumb_x = fraction * (WIDTH - THUMB);
     let track = el()
         .key("track")
@@ -58,12 +64,26 @@ pub(super) fn slider(p: Paint, key: &str, label: &str, value: i32, channel: Chan
     for shadow in p.k.shadow_layers(&p.k.elevation.button_neutral) {
         thumb = thumb.box_shadow(shadow);
     }
-    let bar = el()
-        .key(key)
+    el().key(key)
         .role("slider")
         .label(label)
         .size(WIDTH, HEIGHT)
-        .on_drag(move |ui: &mut Ui, drag: &mut Drag, tx: &mut Tx| {
+        .on_drag(on_drag)
+        .on_step(on_step)
+        .focus_ring(2.0, 2.0, c.border_focus)
+        .child(track)
+        .child(filled)
+        .child(thumb)
+}
+
+pub(super) fn slider(p: Paint, key: &str, label: &str, value: i32, channel: Channel) -> El {
+    let fraction = (value as f32 / channel.max.max(1) as f32).clamp(0.0, 1.0);
+    let bar = bar(
+        p,
+        key,
+        label,
+        fraction,
+        move |ui: &mut Ui, drag: &mut Drag, tx: &mut Tx| {
             let base = current(ui);
             let at = value_at(drag.start_x + drag.dx, drag.w, channel.max);
             match drag.phase {
@@ -75,16 +95,13 @@ pub(super) fn slider(p: Paint, key: &str, label: &str, value: i32, channel: Chan
                 Phase::Up if drag.cancelled() => ui.spacing_draft = None,
                 Phase::Up => ui.set_spacing((channel.set)(base, at)),
             }
-        })
-        .on_step(move |ui: &mut Ui, delta, _: &mut Tx| {
+        },
+        move |ui: &mut Ui, delta, _: &mut Tx| {
             let base = ui.doc.spacing();
             let value = ((channel.get)(&base) + delta).clamp(0, channel.max);
             ui.set_spacing((channel.set)(base, value));
-        })
-        .focus_ring(2.0, 2.0, c.border_focus)
-        .child(track)
-        .child(filled)
-        .child(thumb);
+        },
+    );
     row()
         .key(format!("{key}-control"))
         .gap(12.0)

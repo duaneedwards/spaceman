@@ -24,6 +24,12 @@ scripts/check            # fmt, release metadata, clippy, tests, audit, CA roots
 scripts/check --no-web   # the same without the website
 ```
 
+On a local Mac, `SPACEMAN_LOCAL_ADHOC=1 scripts/build-app.sh` packages the trial under
+`target/Spaceman Centered Master.app` with a separate bundle identifier and a source build
+with automatic updates disabled. Quit the installed Spaceman before opening the trial.
+macOS can ask for Accessibility approval for the trial bundle.
+
+
 ### Focused Reliability Checks
 
 The reliability regressions in `src/app/tests/reliability.rs` exercise ambiguous multi-display tabs,
