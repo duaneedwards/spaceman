@@ -178,6 +178,22 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         Ok(status)
     }
 
+    pub(super) fn flip_fourth(
+        &mut self,
+        outputs: macos::DisplayOutputs,
+        cancelled: &AtomicBool,
+    ) -> Result<CycleStatus, String> {
+        let visible = self.visible_workspaces(&outputs);
+        let (shown, _) = self.focused_visible_workspace(&visible, &outputs)?;
+        let workspace = shown.workspace;
+        if self.workspaces.deck(workspace).is_monocle()
+            || !self.workspaces.engine_mut(workspace).flip_fourth()
+        {
+            return Ok(self.status(0, &outputs));
+        }
+        self.relayout_persist(workspace, &outputs, cancelled)
+    }
+
     pub(super) fn reorder_focused(
         &mut self,
         direction: Direction,

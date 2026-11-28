@@ -293,6 +293,7 @@ pub enum Command {
     FocusPrev,
     MoveDirection(Direction),
     SwapCenter(u8),
+    FlipFourth,
     Layout,
     Fullscreen,
     Float,
@@ -305,7 +306,7 @@ pub enum Command {
     Retile,
 }
 
-pub const COMMAND_USAGE: &str = "switch WORKSPACE|switch next|prev|move WORKSPACE [--follow]|move next|prev [--follow]|move-tab WORKSPACE [--follow]|back-and-forth|move-workspace [next|prev|DISPLAY]|focus DIR|focus next|focus prev|move-direction DIR|swap-center SLOT|layout|fullscreen|float|pin|resize shrink|resize grow|resize width|height POINTS|balance|retile|none";
+pub const COMMAND_USAGE: &str = "switch WORKSPACE|switch next|prev|move WORKSPACE [--follow]|move next|prev [--follow]|move-tab WORKSPACE [--follow]|back-and-forth|move-workspace [next|prev|DISPLAY]|focus DIR|focus next|focus prev|move-direction DIR|swap-center SLOT|flip-fourth|layout|fullscreen|float|pin|resize shrink|resize grow|resize width|height POINTS|balance|retile|none";
 
 /// `[shortcuts]` as written.
 #[derive(Deserialize)]
@@ -524,6 +525,7 @@ pub fn parse_command(source: &str) -> Result<Option<Command>, String> {
         ["focus", "prev"] => Command::FocusPrev,
         ["focus", direction] => Command::Focus(direction.parse()?),
         ["move-direction", direction] => Command::MoveDirection(direction.parse()?),
+        ["flip-fourth"] => Command::FlipFourth,
         ["swap-center", slot] => Command::SwapCenter(crate::centered_master::parse_slot(slot)?),
         ["layout"] => Command::Layout,
         ["fullscreen"] => Command::Fullscreen,
@@ -608,6 +610,7 @@ impl Command {
             Self::FocusNext => "cycle workspace windows".into(),
             Self::FocusPrev => "cycle workspace windows backward".into(),
             Self::MoveDirection(direction) => format!("move window {direction}"),
+            Self::FlipFourth => "flip fourth window to the other side".into(),
             Self::SwapCenter(slot) => format!("swap Centered Master slot {slot} with center"),
             Self::Layout => "toggle layout".into(),
             Self::Fullscreen => "toggle fullscreen layout".into(),

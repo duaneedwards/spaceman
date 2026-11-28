@@ -289,3 +289,6 @@ split tree and saves its numbered slot order with workspace state. `ctl swap-cen
 and its corresponding shortcut swap the visible tile into the center and focus it.
 `src/centered_master.rs` covers geometry, vacancy reuse and overflow.
 `src/app/tests/spacing.rs` exercises the frame writes and focus through the worker.
+
+`ctl flip-fourth` moves the sole lower tile to the other side when four windows
+are tiled. The vacant slot stays available for the fifth window.

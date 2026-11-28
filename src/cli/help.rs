@@ -284,6 +284,7 @@ pub(crate) fn ctl_help(executable: &str) -> String {
         "                             Move focus by direction or cycle through the workspace's windows",
         "  move-direction <left|down|up|right>",
         "                             Reorder the focused window in a direction",
+        "  flip-fourth               Move the fourth Centered Master window to the other side",
         "  swap-center <slot>         Swap a visible side slot (1–10) with center",
         "  layout                     Toggle the workspace split axis",
         "  fullscreen                 Toggle Fullscreen Layout on the active workspace",

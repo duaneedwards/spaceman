@@ -307,6 +307,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
             WorkerAction::Focus(direction) => self.focus_relative(direction, outputs, cancelled),
             WorkerAction::Reorder(direction) => self.reorder_focused(direction, outputs, cancelled),
             WorkerAction::SwapCenter(slot) => self.swap_center(slot, outputs, cancelled),
+            WorkerAction::FlipFourth => self.flip_fourth(outputs, cancelled),
             WorkerAction::ToggleLayout => self.toggle_layout(outputs, cancelled),
             WorkerAction::Resize(direction) => self.resize_focused(direction, outputs, cancelled),
             WorkerAction::ResizeTo(axis, points) => {

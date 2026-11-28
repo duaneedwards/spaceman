@@ -281,6 +281,7 @@ pub(crate) enum WorkerAction {
     Focus(Direction),
     Reorder(Direction),
     SwapCenter(u8),
+    FlipFourth,
     ToggleLayout,
     Resize(ResizeDirection),
     /// Resize the focused window to this width (`Horizontal`) or height (`Vertical`) in points.
@@ -339,6 +340,7 @@ impl WorkerAction {
             Self::Focus(_) => "focus queued".into(),
             Self::Reorder(_) => "directional move queued".into(),
             Self::SwapCenter(slot) => format!("center swap with slot {slot} queued"),
+            Self::FlipFourth => "flip fourth window queued".into(),
             Self::ToggleLayout => "layout toggle queued".into(),
             Self::Resize(_) => "resize queued".into(),
             Self::ResizeTo(..) => "resize queued".into(),

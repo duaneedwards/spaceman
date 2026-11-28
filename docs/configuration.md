@@ -744,5 +744,10 @@ For example, set Workspace 1 to a 50% center and bind a shortcut for slot 1.
 "ctrl+alt+shift+cmd+1" = "swap-center 1"
 ```
 
+When four windows occupy the center, both upper slots and one lower slot,
+`spaceman ctl flip-fourth` moves the lower window to the other side. Run it
+again to move it back. A fifth window fills the vacated slot. Bind
+`flip-fourth` in `[shortcuts.bindings]` to use it from the keyboard.
+
 Choose **Default** to use the workspace's normal split again. In Centered Master,
 resize the center with the width slider. Fullscreen Layout temporarily takes precedence.

@@ -97,6 +97,29 @@ impl Engine {
         self.placements(settings)
     }
 
+    pub(crate) fn flip_fourth(&mut self) -> bool {
+        let slots = &mut self.centered_order.slots;
+        if self.centered_width.is_none()
+            || !matches!(
+                slots.as_slice(),
+                [Some(_), Some(_), Some(_), Some(_)] | [Some(_), Some(_), Some(_), None, Some(_)]
+            )
+            || slots
+                .iter()
+                .flatten()
+                .any(|id| self.model.slot(*id).and_then(Slot::bound_window).is_none())
+        {
+            return false;
+        }
+        if slots.len() == 4 {
+            slots.insert(3, None);
+        } else {
+            slots.remove(3);
+        }
+        self.invalidate();
+        true
+    }
+
     pub(crate) fn swap_center(
         &mut self,
         index: usize,

@@ -483,3 +483,42 @@ fn centered_swap_retiles_the_shown_workspace_and_focuses_the_new_center() {
     rt.swap_center(4, outputs, &cancelled).unwrap();
     assert_eq!(rt.workspaces.state(), state);
 }
+
+#[test]
+fn centered_flip_fourth_moves_the_lower_window_and_leaves_the_other_slot_available() {
+    let windows: Vec<_> = (10..=14).map(window).collect();
+    let mut backend = FakeBackend::default();
+    for window in &windows {
+        backend.frames.insert(window.clone(), frame(0));
+    }
+    let config = Config::parse("version = 1\n[centered_master]\n1 = 50\n").unwrap();
+    let mut rt = runtime_with_config(backend, config);
+    for window in &windows[..4] {
+        bind(&mut rt, WorkspaceId::ONE, window);
+    }
+    let cancelled = AtomicBool::new(false);
+    let outputs = outputs();
+    let output = outputs.main().frame;
+    rt.layout_workspace(WorkspaceId::ONE, output, &cancelled);
+    let bottom_left = rt.backend.frames[&windows[3]];
+    let center = rt.backend.frames[&windows[0]];
+
+    rt.flip_fourth(outputs.clone(), &cancelled).unwrap();
+    let bottom_right = rt.backend.frames[&windows[3]];
+    assert!(bottom_right.x > center.x);
+    assert_eq!(bottom_left.y, bottom_right.y);
+    assert_eq!(rt.backend.frames[&windows[0]], center);
+    assert_eq!(rt.backend.frames[&windows[1]].height, output.height);
+
+    rt.flip_fourth(outputs.clone(), &cancelled).unwrap();
+    assert_eq!(rt.backend.frames[&windows[3]], bottom_left);
+    rt.flip_fourth(outputs.clone(), &cancelled).unwrap();
+    bind(&mut rt, WorkspaceId::ONE, &windows[4]);
+    rt.layout_workspace(WorkspaceId::ONE, output, &cancelled);
+    assert_eq!(rt.backend.frames[&windows[4]], bottom_left);
+    assert_eq!(rt.backend.frames[&windows[3]], bottom_right);
+
+    let state = rt.workspaces.state();
+    rt.flip_fourth(outputs, &cancelled).unwrap();
+    assert_eq!(rt.workspaces.state(), state);
+}
