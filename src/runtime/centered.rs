@@ -5,14 +5,26 @@ impl Engine {
         self.centered_width.is_some()
     }
 
-    pub(crate) fn set_centered_master(&mut self, width: Option<i32>) {
+    pub(crate) fn set_centered_master(&mut self, width: Option<i32>) -> bool {
         if width == self.centered_width {
-            return;
+            return false;
         }
         self.centered_width = width;
         self.centered_minimums.clear();
+        self.fit = None;
         self.sync_centered_order();
         self.invalidate();
+        true
+    }
+
+    pub(crate) fn reorient_dwindle(&mut self, output: crate::Rect) -> bool {
+        let mut layout = self.layout.clone();
+        layout.reorient_dwindle(output);
+        if layout == self.layout {
+            return false;
+        }
+        self.commit_layout_tree(layout);
+        true
     }
 
     pub(crate) fn centered_order(&self) -> &[Option<crate::SlotId>] {

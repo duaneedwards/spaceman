@@ -744,6 +744,15 @@ For example, set Workspace 1 to a 50% center and bind a shortcut for slot 1.
 "ctrl+alt+shift+cmd+1" = "swap-center 1"
 ```
 
+To restrict Centered Master to one physical display, add
+`centered_master_display = "DISPLAY-UUID"` at the top level of `config.toml`.
+Find the ID with `spaceman displays`. On other displays, the workspace uses
+`settings.layout`. Assign a workspace to that same UUID with
+`spaceman workspaces assign 1 DISPLAY-UUID` if it should follow the monitor
+even when the monitor is secondary. When that display disconnects, the
+workspace falls back to the main display and keeps its Centered Master slot
+order for the next connection.
+
 When four windows occupy the center, both upper slots and one lower slot,
 `spaceman ctl flip-fourth` moves the lower window to the other side. Run it
 again to move it back. A fifth window fills the vacated slot. Bind

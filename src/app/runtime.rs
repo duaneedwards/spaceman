@@ -135,7 +135,14 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         self.config = config;
         self.unmovable_stale.forget_ignored();
         if let Some(outputs) = &known {
+            self.refresh_centered_layouts(outputs);
             self.carry_floats_to_new_homes(&homes_before, outputs);
+        } else {
+            for workspace in WorkspaceId::all() {
+                self.workspaces
+                    .engine_mut(workspace)
+                    .set_centered_master(self.config.centered_width_on(workspace, None));
+            }
         }
     }
 

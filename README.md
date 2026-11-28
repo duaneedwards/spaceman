@@ -190,6 +190,7 @@ workspace in **Settings › Workspaces**. The center defaults to 50%. New tiles 
 right, then alternate down the sides. The preview numbers the side slots starting at 1.
 Use `spaceman ctl swap-center 1` to bring the left tile to the center and focus it.
 With four windows, `spaceman ctl flip-fourth` moves the lower window to the other side.
+Set `centered_master_display` to one display's UUID to keep the usual tiling on other displays.
 See [configuration](docs/configuration.md#centered-master) for more options.
 
 Commands and completed gestures wait in arrival order when the worker is busy; repeated resize or

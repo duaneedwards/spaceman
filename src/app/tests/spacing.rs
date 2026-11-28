@@ -522,3 +522,105 @@ fn centered_flip_fourth_moves_the_lower_window_and_leaves_the_other_slot_availab
     rt.flip_fourth(outputs, &cancelled).unwrap();
     assert_eq!(rt.workspaces.state(), state);
 }
+
+#[test]
+fn centered_display_docks_and_undocks_without_losing_the_center_order() {
+    let laptop = outputs().main().clone();
+    let g9 = macos::DisplayOutput {
+        id: "g9-id".into(),
+        name: "Odyssey".into(),
+        frame: crate::Rect {
+            x: laptop.frame.width,
+            width: 3840,
+            height: 1050,
+            ..laptop.frame
+        },
+        is_main: false,
+    };
+    let undocked = macos::DisplayOutputs::new(vec![laptop.clone()]).unwrap();
+    let docked = macos::DisplayOutputs::new(vec![laptop.clone(), g9.clone()]).unwrap();
+    let config = Config::parse(
+        "version = 1\ncentered_master_display = \"G9-ID\"\n\
+         [[workspaces]]\nworkspace = 1\nmonitor = \"g9-id\"\n\
+         [[workspaces]]\nworkspace = 6\nmonitor = \"main\"\n\
+         [centered_master]\n1 = 50\n6 = 50\n",
+    )
+    .unwrap();
+    let mut backend = FakeBackend::default();
+    let windows: Vec<_> = (10..=13).map(window).collect();
+    for window in &windows {
+        backend.frames.insert(window.clone(), g9.frame);
+    }
+    let mut rt = runtime_with_config(backend, config);
+    let workspace = WorkspaceId::ONE;
+    let cancelled = AtomicBool::new(false);
+    rt.follow_displays(&docked);
+    assert!(rt.workspaces.engine(workspace).is_centered());
+    assert!(!rt.workspaces.engine(WorkspaceId::SIX).is_centered());
+    assert_eq!(output_for(&rt.workspaces, workspace, &docked), g9.frame);
+
+    // Populate the default split on the ultrawide, where the right half
+    // is wide enough to split horizontally.
+    for window in &windows[..3] {
+        let engine = rt.workspaces.engine_mut(workspace);
+        engine.insert_slot_with(
+            Slot {
+                id: SlotId(u64::from(window.window_id)),
+                binding: BindingState::Bound(window.clone()),
+            },
+            crate::config::LayoutMode::Dwindle,
+            g9.frame,
+            engine.insertion_focus(),
+        );
+        engine.remember_insertion_focus(window);
+    }
+    rt.layout_workspace(workspace, g9.frame, &cancelled);
+    assert_eq!(rt.backend.frames[&windows[0]].width, 1920);
+    assert_eq!(rt.backend.frames[&windows[1]].width, 960);
+    assert_eq!(rt.backend.frames[&windows[2]].width, 960);
+    rt.backend.focused = Some(windows[0].clone());
+    rt.swap_center(2, docked.clone(), &cancelled).unwrap();
+    let order = rt.workspaces.engine(workspace).centered_order().to_vec();
+    assert_eq!(rt.backend.frames[&windows[2]].width, 1920);
+
+    rt.follow_displays(&undocked);
+    assert!(!rt.workspaces.engine(workspace).is_centered());
+    assert_eq!(
+        output_for(&rt.workspaces, workspace, &undocked),
+        laptop.frame
+    );
+    rt.layout_workspace(workspace, laptop.frame, &cancelled);
+    assert_eq!(rt.backend.frames[&windows[0]].width, 500);
+    assert_eq!(rt.backend.frames[&windows[0]].height, 800);
+    assert_eq!(rt.backend.frames[&windows[1]].width, 500);
+    assert_eq!(rt.backend.frames[&windows[1]].height, 400);
+    assert_eq!(rt.backend.frames[&windows[2]].height, 400);
+    rt.swap_center(2, undocked.clone(), &cancelled).unwrap();
+    assert_eq!(rt.workspaces.engine(workspace).centered_order(), order);
+
+    rt.follow_displays(&docked);
+    rt.layout_workspace(workspace, g9.frame, &cancelled);
+    assert_eq!(rt.backend.frames[&windows[2]].width, 1920);
+    assert_eq!(rt.workspaces.engine(workspace).centered_order(), order);
+}
+
+#[test]
+fn centered_display_is_checked_again_on_config_reload_and_workspace_move() {
+    let outputs = outputs();
+    let mut rt = runtime_with_config(
+        FakeBackend::default(),
+        Config::parse("version = 1\n[centered_master]\n1 = 50\n").unwrap(),
+    );
+    rt.follow_displays(&outputs);
+    assert!(rt.workspaces.engine(WorkspaceId::ONE).is_centered());
+    rt.replace_config(
+        Config::parse(
+            "version = 1\ncentered_master_display = \"secondary-id\"\n[centered_master]\n1 = 50\n",
+        )
+        .unwrap(),
+    );
+    assert!(!rt.workspaces.engine(WorkspaceId::ONE).is_centered());
+    rt.move_workspace_to_display(crate::DisplayTarget::Next, outputs, &AtomicBool::new(false))
+        .unwrap();
+    assert!(rt.workspaces.engine(WorkspaceId::ONE).is_centered());
+}

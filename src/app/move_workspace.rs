@@ -219,6 +219,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
 
         // Phase 2: lay out moved_ws on the target display (beneath any
         // displaced workspace) and relocate its on-screen floating windows.
+        self.set_centered_layout_for(moved_ws, &target_display_id, target_output);
         let moved_layout = self.layout_workspace(moved_ws, target_output, cancelled);
         if cancelled.load(Ordering::Acquire) || moved_layout.blocked {
             self.rollback_move_workspace(MoveRollback {
@@ -573,6 +574,10 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         }
         if state.moved_relocated {
             let no_cancel = AtomicBool::new(false);
+            let source = state
+                .outputs
+                .resolve(self.workspaces.assignment(state.moved_ws));
+            self.set_centered_layout_for(state.moved_ws, &source.id, state.source_output);
             let _ = self.layout_workspace(state.moved_ws, state.source_output, &no_cancel);
             for (window, original) in state.moved_floating_originals {
                 let _: macos::ApplyOutcome = self.backend.set_position(window, *original);

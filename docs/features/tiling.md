@@ -292,3 +292,8 @@ and its corresponding shortcut swap the visible tile into the center and focus i
 
 `ctl flip-fourth` moves the sole lower tile to the other side when four windows
 are tiled. The vacant slot stays available for the fifth window.
+
+A top-level `centered_master_display` UUID limits the projection to that output.
+Display changes and explicit workspace moves re-evaluate the projection without
+discarding its slot order. The fallback reorients Dwindle's automatic splits
+for the new display, preserving manually arranged splits.

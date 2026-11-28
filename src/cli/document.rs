@@ -18,6 +18,8 @@ use spaceman::{
 #[serde(deny_unknown_fields)]
 pub(crate) struct ConfigDoc {
     pub version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub centered_master_display: Option<String>,
     #[serde(default, skip_serializing_if = "SettingsDoc::is_empty")]
     pub settings: SettingsDoc,
     /// `[labs]`: the Lab switches, edited by `spaceman config set|reset labs.<key>`.
@@ -154,6 +156,7 @@ impl Default for ConfigDoc {
     fn default() -> Self {
         Self {
             version: 1,
+            centered_master_display: None,
             settings: SettingsDoc::default(),
             labs: None,
             rules: Vec::new(),
@@ -433,6 +436,8 @@ impl RuleView {
 #[derive(Serialize)]
 struct EffectiveConfigToml<'a> {
     version: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    centered_master_display: Option<&'a str>,
     settings: EffectiveSettings,
     #[serde(skip_serializing_if = "Option::is_none")]
     labs: Option<LabsDoc>,
@@ -509,6 +514,7 @@ impl ConfigDoc {
     pub(crate) fn render_effective_toml(&self) -> Result<String, String> {
         let view = EffectiveConfigToml {
             version: self.version,
+            centered_master_display: self.centered_master_display.as_deref(),
             settings: self.effective_settings(),
             labs: self.labs,
             rules: &self.rules,

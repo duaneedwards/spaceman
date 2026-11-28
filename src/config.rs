@@ -180,6 +180,7 @@ pub struct Config {
     workspace_monitors: Vec<(WorkspaceId, DisplaySelector)>,
     workspace_order: Vec<WorkspaceId>,
     centered_master: Vec<(WorkspaceId, i32)>,
+    centered_master_display: Option<String>,
     shortcuts: Shortcuts,
 }
 
@@ -258,6 +259,7 @@ struct RawConfig {
     workspaces: Vec<RawWorkspace>,
     #[serde(default)]
     centered_master: std::collections::BTreeMap<String, i32>,
+    centered_master_display: Option<String>,
     #[serde(default)]
     shortcuts: RawShortcuts,
 }
@@ -472,6 +474,7 @@ impl Config {
             workspace_monitors,
             workspace_order: raw.settings.workspace_order,
             centered_master: centered::parse_widths(raw.centered_master)?,
+            centered_master_display: centered::parse_display(raw.centered_master_display)?,
             shortcuts,
         })
     }
@@ -645,6 +648,11 @@ impl Config {
 
     pub fn configure_workspaces(&self, workspaces: &mut Workspaces) {
         self.configure_workspaces_with(workspaces, |_, _, _| false);
+        for workspace in WorkspaceId::all() {
+            workspaces
+                .engine_mut(workspace)
+                .set_centered_master(self.centered_width_on(workspace, None));
+        }
     }
 
     /// Applies the named workspaces and display assignments. keeps_front says
@@ -662,9 +670,6 @@ impl Config {
             workspaces.enable(workspace);
         }
         for workspace in WorkspaceId::all() {
-            workspaces
-                .engine_mut(workspace)
-                .set_centered_master(self.centered_width(workspace));
             if !workspaces.is_enabled(workspace) {
                 continue;
             }

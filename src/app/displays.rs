@@ -71,6 +71,33 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
         )
     }
 
+    pub(super) fn refresh_centered_layouts(&mut self, outputs: &macos::DisplayOutputs) {
+        for workspace in WorkspaceId::all() {
+            let display = outputs.resolve(self.workspaces.assignment(workspace));
+            self.set_centered_layout_for(workspace, &display.id, display.frame);
+        }
+    }
+
+    pub(super) fn set_centered_layout_for(
+        &mut self,
+        workspace: WorkspaceId,
+        display: &str,
+        output: crate::Rect,
+    ) {
+        let width = self.config.centered_width_on(workspace, Some(display));
+        let fallback = width.is_none()
+            && self.config.has_centered_display()
+            && self.config.centered_width(workspace).is_some()
+            && self.config.layout() == crate::config::LayoutMode::Dwindle;
+        let canvas = self.layout_settings(output).canvas();
+        let engine = self.workspaces.engine_mut(workspace);
+        let changed = engine.set_centered_master(width);
+        let reoriented = fallback && engine.reorient_dwindle(canvas);
+        if changed || reoriented {
+            self.exact_spacing_workspaces.insert(workspace);
+        }
+    }
+
     /// Record the current displays. When they differ from the last ones, every
     /// parked window is due a re-park against them.
     pub(super) fn note_outputs(&mut self, outputs: &macos::DisplayOutputs) {
@@ -115,6 +142,9 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
             if let Some(before) = self.displays.known.clone() {
                 self.carry_floats_with_workspaces(&before, outputs);
             }
+        }
+        if self.displays.known.as_ref() != Some(outputs) {
+            self.refresh_centered_layouts(outputs);
         }
         self.displays.known = Some(outputs.clone());
     }

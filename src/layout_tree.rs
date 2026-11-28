@@ -191,6 +191,10 @@ impl LayoutTree {
         leaf_weight(&self.root, slot)
     }
 
+    pub(crate) fn reorient_dwindle(&mut self, output: Rect) {
+        retain::reorient_dwindle(&mut self.root, output);
+    }
+
     pub(crate) fn placements(&self, output: Rect) -> Vec<(SlotId, Rect)> {
         let mut placements = Vec::new();
         place(&self.root, output, &mut placements);
